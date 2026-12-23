@@ -1,0 +1,4 @@
+dist/
+luac.out
+cf_key.txt
+.env*

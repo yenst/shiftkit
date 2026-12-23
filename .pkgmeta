@@ -1,0 +1,15 @@
+package-as: Shiftkit
+ignore:
+  - .github
+  - tests
+  - assets
+  - dist
+  - CURSEFORGE.md
+  - README.md
+  - CHANGELOG.md
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+enable-nolib-creation: no
