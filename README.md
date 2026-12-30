@@ -1,6 +1,6 @@
 # Shiftkit for WoW Forever
 
-Open with **/shiftkit** or the teal chameleon on the minimap. Use **/shiftkit minimap show** or **/shiftkit minimap hide**. EllesmereUI may group the button in its minimap menu. Shiftkit draws its own thin borders and clipped corners by default. Enabling EllesmereUI third-party skins switches to its native controls. Profiles live in ShiftkitDB for the current character.
+Open with **/shiftkit** or the teal chameleon on the minimap. Use **/shiftkit minimap show** or **/shiftkit minimap hide**. DaylightUI can group the button in its minimap drawer. The profile browser and talent tab follow Daylight's font and accent, and the window uses its shell and panel colors. With Daylight off, Shiftkit supports EllesmereUI third-party skins or its own thin borders and clipped corners. Profiles live in ShiftkitDB for the current character.
 
 1. Arrange your action bars outside combat. Choose **New profile**, enter a name and click the icon to browse. Your current action icons appear before the full macro catalog. Scroll or use the arrows.
 2. Optionally select an existing WoW equipment set and check **Include talent build** before saving.

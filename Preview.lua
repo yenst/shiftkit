@@ -146,7 +146,7 @@ function ns.Preview(parent,widget,fill,label,texture,button)
         line:SetPoint("BOTTOMLEFT")
         line:SetPoint("BOTTOMRIGHT")
         line:SetHeight(2)
-        line:SetColorTexture(.34,.88,.78)
+        ns.AccentLine(line)
         return line
     end
     actions.indicator=underline(actions)

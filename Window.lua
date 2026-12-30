@@ -1,8 +1,12 @@
 local addon, ns = ...
 local window,skin,font,flags,content
+local day=type(DaylightUI)=="table" and DaylightUI.API
+if not (type(day)=="table" and day.major==1 and type(day.Skin)=="function" and
+    type(day.Font)=="function" and type(day.Accent)=="function") then day=nil end
+ns.daylight=day
 local function character()
     local first,last=(UnitNameUnmodified or UnitName)("player")
-    if EllesmereUI and EllesmereUI.WithSurname then
+    if not day and EllesmereUI and EllesmereUI.WithSurname then
         return EllesmereUI.WithSurname(first,last,true)
     end
     local suffix=last and " "..last
@@ -11,7 +15,40 @@ local function character()
 end
 local teal = { .34, .88, .78 }
 local muted = { .65, .71, .78 }
-if EllesmereUI and EllesmereUI.RegisterSkin then
+local normal = { 1, 1, 1 }
+local surfaces,fonts,inks,lines,controls={},{},{},{},{}
+local function paintText(region,size)
+    if font then
+        region:SetFont(font,size,flags or "")
+        if not flags or flags=="" then region:SetShadowOffset(1,-1) end
+    end
+end
+local function syncDaylight()
+    font=day.Font()
+    teal[1],teal[2],teal[3]=day.Accent()
+    local c=day.Colors and day.Colors() or {}
+    if c.LABEL then muted[1],muted[2],muted[3]=unpack(c.LABEL) end
+    if c.TEXT then normal[1],normal[2],normal[3]=unpack(c.TEXT) end
+    surfaces=day.CardColors and day.CardColors() or {}
+    -- Repaint existing regions in place, keeping the open editor and picker.
+    for region,size in pairs(fonts) do paintText(region,size) end
+    for region,color in pairs(inks) do region:SetTextColor(unpack(color)) end
+    for _,line in ipairs(lines) do line:SetColorTexture(unpack(teal)) end
+    for _,paint in ipairs(controls) do paint() end
+end
+if day then
+    if type(day.On)=="function" then
+        day.On("Login",syncDaylight,addon)
+        day.On("StyleChanged",syncDaylight,addon)
+    end
+    local plugin=day.For and day.For(addon)
+    if plugin and plugin.RegisterSkin then
+        plugin.RegisterSkin(addon,function(kit)
+            ns.daylightCheck=kit.Check
+            if ns.talentCheck then kit.Check(ns.talentCheck) end
+        end)
+    end
+elseif EllesmereUI and EllesmereUI.RegisterSkin then
     EllesmereUI.RegisterSkin(addon,function(api)
         skin=api
         if api.GetFont then font,flags=api.GetFont() end
@@ -20,10 +57,19 @@ if EllesmereUI and EllesmereUI.RegisterSkin then
 end
 
 local function styleText(region,size)
-    if font then
-        region:SetFont(font,size,flags or "")
-        if not flags or flags=="" then region:SetShadowOffset(1,-1) end
-    end
+    if day then fonts[region]=size end
+    paintText(region,size)
+end
+local function tint(region,color)
+    if day then inks[region]=color end
+    region:SetTextColor(unpack(color))
+end
+function ns.AccentLine(line)
+    if day then lines[#lines+1]=line end
+    line:SetColorTexture(unpack(teal))
+end
+function ns.StyleTab(region)
+    if day then styleText(region,11) end
 end
 
 local function gearIcon(t,gear)
@@ -55,6 +101,27 @@ end
 -- Standalone chrome. Overlapping opaque strips form clipped corners and
 -- follow the widget when the picker or profile list changes its size.
 local function surface(frame, shade, interactive)
+    if day then
+        -- Use two textures even for the 120 recycled icon picker cells.
+        local rim=fill(frame,0,0,0)
+        local panel=frame:CreateTexture(nil,"BACKGROUND",nil,1)
+        panel:SetPoint("TOPLEFT",1,-1)
+        panel:SetPoint("BOTTOMRIGHT",-1,1)
+        local hover=false
+        local role=not interactive and "card" or frame:GetObjectType()=="EditBox" and "stage" or "control"
+        local fallback={shade,shade,shade,1}
+        local function paint()
+            rim:SetColorTexture(unpack(hover and teal or surfaces.cardEdge or fallback))
+            panel:SetColorTexture(unpack(hover and surfaces.controlHover or surfaces[role] or fallback))
+        end
+        controls[#controls+1]=paint
+        if interactive then
+            frame:HookScript("OnEnter",function() hover=true paint() end)
+            frame:HookScript("OnLeave",function() hover=false paint() end)
+        end
+        paint()
+        return
+    end
     local height=GetPhysicalScreenSize and select(2,GetPhysicalScreenSize())
     local px=(height and height>0 and 768/height or 1)/frame:GetEffectiveScale()
     local function layer(inset,level,value)
@@ -91,7 +158,7 @@ local function label(f,x,y,w,text,color,template)
     l:SetPoint("TOPLEFT",x,-y)
     l:SetWidth(w)
     l:SetJustifyH("LEFT")
-    if color then l:SetTextColor(unpack(color)) end
+    if color or day then tint(l,color or normal) end
     l:SetText(text)
     return l
 end
@@ -115,6 +182,11 @@ function ns.Artwork(owner)
 end
 
 local function button(f,x,y,w,text,fn,primary)
+    if day and text=="X" and day.Close then
+        local close=day.Close(f,fn,w)
+        close:SetPoint("TOPLEFT",f,"TOPLEFT",x,-y)
+        return close
+    end
     local b = widget("Button",f,x,y,w,30)
     if skin and text=="X" and skin.CloseButton then
         skin.CloseButton(b)
@@ -131,12 +203,13 @@ local function button(f,x,y,w,text,fn,primary)
         b.glyph=texture(ns.Artwork(b),(w-14)/2,8,14,"Interface\\AddOns\\Shiftkit\\Media\\"..media[text])
     else
         b:SetText(text)
-        if skin or primary or text=="Delete" then
+        if day or skin or primary or text=="Delete" then
             local caption=b:GetFontString()
             if caption then
                 styleText(caption,12)
-                if primary then caption:SetTextColor(unpack(teal))
-                elseif text=="Delete" then caption:SetTextColor(1,.52,.45) end
+                if primary then tint(caption,teal)
+                elseif text=="Delete" then tint(caption,{1,.52,.45})
+                elseif day then tint(caption,normal) end
             end
         end
     end
@@ -183,6 +256,7 @@ local function pager(f,x,y,w,size,render)
 end
 
 local function build()
+    if day then syncDaylight() end
     local f = CreateFrame("Frame","ShiftkitWindow",UIParent)
     window = f
     f:SetSize(910,572)
@@ -198,7 +272,8 @@ local function build()
     f:SetScript("OnDragStart",f.StartMoving)
     f:SetScript("OnDragStop",f.StopMovingOrSizing)
     table.insert(UISpecialFrames,"ShiftkitWindow")
-    if skin and skin.Shell then skin.Shell(f,{noTopBar=true}) else surface(f,.06,false) end
+    if day then day.Skin(f,{window=true})
+    elseif skin and skin.Shell then skin.Shell(f,{noTopBar=true}) else surface(f,.06,false) end
     local header=widget("Frame",f,2,2,906,34)
     fill(header,0,0,0,.42)
     texture(header,9,3,28,ns.icon)
@@ -232,7 +307,7 @@ local function build()
         row.mark = art:CreateTexture(nil,"ARTWORK")
         row.mark:SetSize(3,62)
         row.mark:SetPoint("LEFT")
-        row.mark:SetColorTexture(unpack(teal))
+        ns.AccentLine(row.mark)
         row.icon = texture(art,10,9,44)
         row.title = label(art,64,9,158,"")
         row.title:SetWordWrap(false)
@@ -253,7 +328,7 @@ local function build()
             r.info:SetText(p.bars.count.." actions   "..(p.talents and ns.Split(p.talents) or ""))
             gearIcon(r.gearIcon,p.gear)
             r.gear:SetText(p.gear and p.gear.name or "")
-            r.title:SetTextColor(unpack(selected==p and teal or {1,1,1}))
+            tint(r.title,selected==p and teal or normal)
         end
     end)
     local undo = button(details,502,84,112,"Undo bars",function()
@@ -342,7 +417,10 @@ local function build()
     local gearButton=button(edit,20,180,336,"")
     gearButton.gearIcon=texture(ns.Artwork(gearButton),7,4,22)
     local talents=widget("CheckButton",edit,15,222,30,30,"UICheckButtonTemplate")
-    if skin and skin.Checkbox then skin.Checkbox(talents) end
+    if day then
+        ns.talentCheck=talents
+        if ns.daylightCheck then ns.daylightCheck(talents) end
+    elseif skin and skin.Checkbox then skin.Checkbox(talents) end
     label(edit,50,231,300,"Include talent build")
     local note=label(edit,20,262,338,"",muted)
     local warning=label(edit,20,304,340,"",{1,.55,.42})
@@ -379,7 +457,7 @@ local function build()
         panel:SetFrameLevel(content:GetFrameLevel()+15)
         panel:EnableMouse(true)
         panel:EnableMouseWheel(true)
-        fill(panel,.06,.062,.062,1)
+        if day then surface(panel,.06,false) else fill(panel,.06,.062,.062,1) end
         panel:Hide()
         return panel
     end

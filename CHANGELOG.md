@@ -1,3 +1,8 @@
+# Shiftkit 0.3.1
+
+- The profile browser and embedded Talents tab now follow DaylightUI’s font and accent. The standalone window uses Daylight’s panels and controls.
+- Daylight’s minimap drawer can group the Shiftkit button. The `/shiftkit` command still opens the profile browser.
+
 # Shiftkit 0.3.0
 
 First release for WoW Forever.

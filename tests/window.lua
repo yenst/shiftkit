@@ -2,6 +2,9 @@
 local frames, methods = {}, {}
 local function noop() end
 function methods:GetEffectiveScale() return 1.8 end
+function methods:GetObjectType() return self.kind end
+function methods:SetFont(file,size) self.font,self.size=file,size end
+function methods:SetTextColor(r,g,b) self.ink={r,g,b} end
 function methods:SetColorTexture(r,g,b) self.color={r,g,b} end
 function methods:GetWidth() return 1280 end
 function methods:GetHeight() return 720 end
@@ -44,8 +47,23 @@ local function click(name)
 end
 UIParent,UISpecialFrames,SlashCmdList=frame("Frame"),{},{}
 function UnitName() return "Billy","Tester" end
-local skinned={}
-if arg[1]=="skin" then
+local skinned,events,accent={},{},.16
+if arg[1]=="daylight" then
+    DaylightUI={API={
+        major=1,minor=33,
+        On=function(event,fn,owner) assert(owner=="Shiftkit" and not events[event]) events[event]=fn end,
+        For=function(name)
+            assert(name=="Shiftkit")
+            return {RegisterSkin=function(key,fn) assert(key==name) events.skin=fn end}
+        end,
+        Skin=function(f,opts) assert(opts.window) skinned.shell=f end,
+        Font=function() return accent==.16 and "DayFont" or "SecondFont" end,
+        Accent=function() return accent,.46,.88 end,
+        CardColors=function() return {cardEdge={.17,.18,.19},controlHover={.21,.22,.23}} end,
+        Colors=function() return {LABEL={.7,.65,.6},TEXT={1,.95,.9}} end,
+        Close=function(parent,fn) local b=frame("Button",nil,parent) b:SetScript("OnClick",fn) return b end,
+    }}
+elseif arg[1]=="skin" then
     EllesmereUI={
         WithSurname=function(first,last,force) assert(force) return first.." "..last end,
         RegisterSkin=function(name,cb)
@@ -77,6 +95,7 @@ local ns={}
 assert(loadfile("Core.lua"))("Shiftkit",ns)
 assert(loadfile("Preview.lua"))("Shiftkit",ns)
 assert(loadfile("Window.lua"))("Shiftkit",ns)
+if events.Login then events.Login() end
 frames[2].scripts.OnEvent()
 assert(shown)
 SlashCmdList.Shiftkit("minimap hide")
@@ -100,6 +119,15 @@ for _,f in ipairs(frames) do
     if f.kind=="CheckButton" then f:SetChecked(true) end
 end
 name:SetText(" Holy ")
+if events.StyleChanged then
+    assert(skinned.shell and name.font=="DayFont")
+    events.skin({Check=function(f) assert(f.kind=="CheckButton") skinned.check=f end})
+    assert(skinned.check==ns.talentCheck)
+    local count=#frames
+    accent=.81
+    events.StyleChanged()
+    assert(#frames==count and name.font=="SecondFont" and name:GetText()==" Holy ")
+end
 click("None   >")
 click("Healer")
 click("Save profile")
@@ -208,7 +236,17 @@ local search
 for _,f in ipairs(frames) do
     if f.kind=="EditBox" then search=f break end
 end
-if not EllesmereUI then
+if DaylightUI then
+    local border
+    for _,t in ipairs(frames) do
+        if t.parent==search and t.kind=="Texture" then border=t break end
+    end
+    assert(border and border.color[1]==.17)
+    search.scripts.OnEnter()
+    assert(border.color[1]==.81)
+    search.scripts.OnLeave()
+    assert(border.color[1]==.17)
+elseif not EllesmereUI then
     local strips={}
     for _,t in ipairs(frames) do
         if t.parent==search and t.kind=="Texture" then strips[#strips+1]=t end

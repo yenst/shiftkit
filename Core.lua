@@ -130,7 +130,9 @@ events:SetScript("OnEvent", function()
         if msg=="minimap" or msg=="minimap show" or msg=="minimap hide" then
             minimap.hide=msg=="minimap hide" or (msg=="minimap" and not minimap.hide)
             if minimap.hide then map:Hide(addon) else map:Show(addon) end
-            ns.Message(minimap.hide and "Minimap icon hidden." or "Minimap icon enabled. Check the Ellesmere minimap menu if grouped.")
+            local hint=ns.daylight and " Check the Daylight minimap drawer if grouped."
+                or EllesmereUI and " Check the Ellesmere minimap menu if grouped." or ""
+            ns.Message(minimap.hide and "Minimap icon hidden." or "Minimap icon enabled."..hint)
         else
             ns.Toggle()
         end
